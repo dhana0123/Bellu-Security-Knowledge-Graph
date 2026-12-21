@@ -38,6 +38,8 @@ type Config struct {
 	Ping         func(ctx context.Context) error // graph connectivity check, e.g. graph.Client.Verify
 	Logger       *slog.Logger
 	QueryTimeout time.Duration
+	// BatchTimeout is the time budget of one batch advisory request (default 15 s).
+	BatchTimeout time.Duration
 	StaleAfter   time.Duration
 	Sources      []string // sources listed in graph.sources; default cwe, nvd, exploitdb
 	Now          func() time.Time
@@ -81,6 +83,9 @@ func New(cfg Config) *Server {
 	}
 	if cfg.QueryTimeout <= 0 {
 		cfg.QueryTimeout = 10 * time.Second
+	}
+	if cfg.BatchTimeout <= 0 {
+		cfg.BatchTimeout = 15 * time.Second
 	}
 	if cfg.StaleAfter <= 0 {
 		cfg.StaleAfter = 48 * time.Hour
@@ -132,6 +137,14 @@ func (s *Server) Handle(pattern string, h http.HandlerFunc) {
 	}
 	s.routes = append(s.routes, full)
 	s.mux.Handle(full, s.protect(h))
+}
+
+// HandleUnversioned registers an authenticated, rate-limited route without the
+// /v1 prefix, for clients whose configured base URL has no /v1 (the bellu-scan
+// Engine posts to {base}/advisories/batch). The pattern is like Handle's.
+func (s *Server) HandleUnversioned(pattern string, h http.HandlerFunc) {
+	s.routes = append(s.routes, pattern)
+	s.mux.Handle(pattern, s.protect(h))
 }
 
 // HandleFromPhase registers a route like Handle, but the route answers 404

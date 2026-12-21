@@ -167,3 +167,21 @@ func TestPropertyResolverIdempotenceExt(t *testing.T) {
 		}
 	})
 }
+
+func TestPackageTypeUnsupported(t *testing.T) {
+	cases := map[string]bool{
+		"pkg:deb/debian/curl@7.0": true,
+		"pkg:npm/lodash@4.17.15":  false,
+		"not a purl":              false,
+		"pkg:npm/":                false,
+	}
+	for in, want := range cases {
+		_, err := Package(in)
+		if got := PackageTypeUnsupported(err); got != want {
+			t.Errorf("%q: got %v want %v (err %v)", in, got, want, err)
+		}
+	}
+	if PackageTypeUnsupported(nil) {
+		t.Error("nil error")
+	}
+}

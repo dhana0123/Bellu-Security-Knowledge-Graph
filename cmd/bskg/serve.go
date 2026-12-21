@@ -95,6 +95,7 @@ func runServe(args []string, stdout, stderr io.Writer) int {
 		Ping:         g.Verify,
 		Logger:       log,
 		QueryTimeout: cfg.QueryTimeout,
+		BatchTimeout: cfg.BatchTimeout,
 		StaleAfter:   time.Duration(cfg.StaleAfterHours) * time.Hour,
 		Sources:      cfg.EnabledSources,
 		Pending:      api.MigrationPending(q, want),

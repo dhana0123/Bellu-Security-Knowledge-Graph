@@ -1,0 +1,205 @@
+{
+  "results": [
+    {
+      "advisories": [
+        {
+          "affected": [
+            {
+              "package": {
+                "ecosystem": "npm",
+                "name": "lodash"
+              },
+              "ranges": [
+                {
+                  "events": [
+                    {
+                      "introduced": "0"
+                    },
+                    {
+                      "fixed": "4.17.21"
+                    }
+                  ],
+                  "type": "ECOSYSTEM"
+                }
+              ]
+            }
+          ],
+          "aliases": [
+            "CVE-2021-23337"
+          ],
+          "bskg": {
+            "cvss": {
+              "score": 7.2,
+              "vector": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H"
+            },
+            "epss": {
+              "percentile": 0.9,
+              "score": 0.5
+            },
+            "kev": true
+          },
+          "id": "GHSA-1",
+          "severity": [
+            {
+              "score": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+              "type": "CVSS_V3"
+            }
+          ],
+          "summary": "Command injection in lodash"
+        },
+        {
+          "affected": [
+            {
+              "package": {
+                "ecosystem": "npm",
+                "name": "lodash"
+              },
+              "ranges": [
+                {
+                  "events": [
+                    {
+                      "introduced": "1.0.0"
+                    },
+                    {
+                      "fixed": "4.17.12"
+                    }
+                  ],
+                  "type": "ECOSYSTEM"
+                },
+                {
+                  "events": [
+                    {
+                      "introduced": "0"
+                    },
+                    {
+                      "last_affected": "0.9.9"
+                    }
+                  ],
+                  "type": "ECOSYSTEM"
+                }
+              ]
+            }
+          ],
+          "aliases": [],
+          "id": "GHSA-2",
+          "severity": [],
+          "summary": "Prototype pollution",
+          "withdrawn": "2021-01-02T03:04:05Z"
+        }
+      ],
+      "next_page_token": null,
+      "purl": "pkg:npm/lodash@4.17.15",
+      "status": "ok"
+    },
+    {
+      "advisories": [],
+      "next_page_token": null,
+      "purl": "pkg:npm/xb@1",
+      "status": "ok"
+    },
+    {
+      "advisories": [],
+      "next_page_token": null,
+      "purl": "pkg:foo/bar",
+      "status": "not_covered"
+    },
+    {
+      "advisories": [],
+      "next_page_token": null,
+      "purl": "garbage",
+      "status": "error"
+    },
+    {
+      "advisories": [
+        {
+          "affected": [
+            {
+              "package": {
+                "ecosystem": "npm",
+                "name": "lodash"
+              },
+              "ranges": [
+                {
+                  "events": [
+                    {
+                      "introduced": "0"
+                    },
+                    {
+                      "fixed": "4.17.21"
+                    }
+                  ],
+                  "type": "ECOSYSTEM"
+                }
+              ]
+            }
+          ],
+          "aliases": [
+            "CVE-2021-23337"
+          ],
+          "bskg": {
+            "cvss": {
+              "score": 7.2,
+              "vector": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H"
+            },
+            "epss": {
+              "percentile": 0.9,
+              "score": 0.5
+            },
+            "kev": true
+          },
+          "id": "GHSA-1",
+          "severity": [
+            {
+              "score": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+              "type": "CVSS_V3"
+            }
+          ],
+          "summary": "Command injection in lodash"
+        },
+        {
+          "affected": [
+            {
+              "package": {
+                "ecosystem": "npm",
+                "name": "lodash"
+              },
+              "ranges": [
+                {
+                  "events": [
+                    {
+                      "introduced": "1.0.0"
+                    },
+                    {
+                      "fixed": "4.17.12"
+                    }
+                  ],
+                  "type": "ECOSYSTEM"
+                },
+                {
+                  "events": [
+                    {
+                      "introduced": "0"
+                    },
+                    {
+                      "last_affected": "0.9.9"
+                    }
+                  ],
+                  "type": "ECOSYSTEM"
+                }
+              ]
+            }
+          ],
+          "aliases": [],
+          "id": "GHSA-2",
+          "severity": [],
+          "summary": "Prototype pollution",
+          "withdrawn": "2021-01-02T03:04:05Z"
+        }
+      ],
+      "next_page_token": null,
+      "purl": "pkg:npm/lodash@4.17.15",
+      "status": "ok"
+    }
+  ],
+  "schema": 1
+}

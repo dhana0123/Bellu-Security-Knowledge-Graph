@@ -106,6 +106,16 @@ The key is printed once. Send it in the `Authorization` header. Outside a
 private network, put TLS in front of the API: set `BSKG_API_TLS_CERT_FILE` and
 `BSKG_API_TLS_KEY_FILE`, or use a host-level reverse proxy.
 
+## Bellu Code scan engine
+A self-hosted Graph with this build serves the Bellu Code scan engine directly, with no gateway in between. Needs schema
+phase 2. In the engine configuration set `vuln.graph_url` to the Graph base URL (for example `https://graph.example.com`)
+and give it a key from `bskg apikey create`. The engine calls `POST /v1/advisories/batch` (the alias
+`POST /advisories/batch` also works) with up to 1000 packages per request. Each call counts as one request for
+`BSKG_API_RATE_LIMIT`.
+
+`BSKG_BATCH_TIMEOUT` (Go duration, default `15s`) is the time budget of one batch request. Packages not read when it
+runs out get status `error` in the result. Raise it on a slow host. Request shapes and limits:
+`docs/api-shapes.md`.
 ## Failed jobs
 
 A job is retried 3 times after the first attempt, waiting 5, 10, and 20 seconds.

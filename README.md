@@ -36,5 +36,10 @@ Every data source, with license, attribution, and permitted use, is listed in
 | `bskg serve` | Run the REST API |
 | `bskg apikey create\|revoke <name>` | Manage API keys |
 
+## Bellu Code scan engine
+A self-hosted Graph built from this repository serves the Bellu Code scan engine directly through
+`POST /v1/advisories/batch` (also `POST /advisories/batch`). Set `vuln.graph_url` to the Graph base URL and use a key
+from `bskg apikey create`. `BSKG_BATCH_TIMEOUT` (default `15s`) limits one batch request. Shapes and limits:
+`docs/api-shapes.md`.
 Build and test: `go build ./...` and `go test ./...`.
 Deployment notes: `docs/operations.md`.

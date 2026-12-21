@@ -586,6 +586,108 @@ paths:
           $ref: '#/components/responses/E503'
         '504':
           $ref: '#/components/responses/E504'
+  /v1/advisories/batch:
+    post:
+      summary: Advisories for a batch of package URLs (bellu-scan Engine format)
+      tags: [entities]
+      description: |
+        Advisories for up to 1000 package URLs in one request, in the format of the bellu-scan Engine.
+        Each query is looked up by its purl without version, qualifiers and subpath. Answers 404 like an
+        unknown route until schema phase 2 is applied. Counts as one request for the rate limit.
+        One result per query, in query order. A malformed purl, a failed lookup or an invalid page_token
+        gives status `error` for that result only. The response has no `graph` envelope.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchRequest'
+      responses:
+        '200':
+          description: One result per query
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchResponse'
+        '400':
+          description: Body is not valid JSON, has no queries array, or a query has no non-empty string purl (bad_request, key_in_url)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          description: Schema phase 2 not applied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: More than 1000 queries (too_many_purls) or body over 2 MiB (payload_too_large)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+        '504':
+          $ref: '#/components/responses/E504'
+  /advisories/batch:
+    post:
+      summary: Alias of /v1/advisories/batch for clients whose base URL has no /v1
+      tags: [entities]
+      description: |
+        Advisories for up to 1000 package URLs in one request, in the format of the bellu-scan Engine.
+        Each query is looked up by its purl without version, qualifiers and subpath. Answers 404 like an
+        unknown route until schema phase 2 is applied. Counts as one request for the rate limit.
+        One result per query, in query order. A malformed purl, a failed lookup or an invalid page_token
+        gives status `error` for that result only. The response has no `graph` envelope.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchRequest'
+      responses:
+        '200':
+          description: One result per query
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchResponse'
+        '400':
+          description: Body is not valid JSON, has no queries array, or a query has no non-empty string purl (bad_request, key_in_url)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/E401'
+        '404':
+          description: Schema phase 2 not applied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: More than 1000 queries (too_many_purls) or body over 2 MiB (payload_too_large)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+        '503':
+          $ref: '#/components/responses/E503'
+        '504':
+          $ref: '#/components/responses/E504'
   /v1/attack-patterns/{capecID}:
     get:
       summary: One CAPEC attack pattern
@@ -1066,6 +1168,37 @@ components:
               attackID: {type: string}
               name: {type: string, nullable: true}
               viaAttackPattern: {type: string}
+    BatchRequest:
+      type: object
+      required: [queries]
+      properties:
+        queries:
+          type: array
+          maxItems: 1000
+          items:
+            type: object
+            required: [purl]
+            properties:
+              purl: {type: string, minLength: 1, maxLength: 1024}
+              page_token: {type: string, nullable: true}
+    BatchResponse:
+      type: object
+      required: [schema, results]
+      properties:
+        schema: {type: integer, enum: [1]}
+        results:
+          type: array
+          items:
+            type: object
+            required: [purl, status, advisories, next_page_token]
+            properties:
+              purl: {type: string}
+              status: {type: string, enum: [ok, not_covered, error]}
+              advisories:
+                type: array
+                maxItems: 500
+                items: {type: object, additionalProperties: true}
+              next_page_token: {type: string, nullable: true}
     PackagePage:
       type: object
       properties:

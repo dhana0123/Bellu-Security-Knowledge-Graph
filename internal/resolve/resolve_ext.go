@@ -1,6 +1,7 @@
 package resolve
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -86,7 +87,8 @@ func Package(raw string) (Key, error) {
 		return bad("malformed purl " + strconv.Quote(v) + ": " + err.Error())
 	}
 	if !supportedPurlType(p.Type) {
-		return bad("unsupported package ecosystem " + strconv.Quote(p.Type) + " in purl " + strconv.Quote(v))
+		return Key{}, &Error{Kind: source.RefPackage, Raw: raw, Unsupported: true,
+			Reason: "unsupported package ecosystem " + strconv.Quote(p.Type) + " in purl " + strconv.Quote(v)}
 	}
 	if p.Name == "" {
 		return bad("malformed purl " + strconv.Quote(v) + ": no package name")
@@ -96,6 +98,14 @@ func Package(raw string) (Key, error) {
 	}
 	canon := packageurl.PackageURL{Type: p.Type, Namespace: p.Namespace, Name: p.Name}
 	return Key{"Package", "purl", canon.ToString()}, nil
+}
+
+// PackageTypeUnsupported reports whether err from Package says the purl is
+// well formed but its type is not a supported ecosystem. A malformed purl
+// and any other error give false.
+func PackageTypeUnsupported(err error) bool {
+	var e *Error
+	return errors.As(err, &e) && e.Unsupported
 }
 
 // PurlFromOSV builds the canonical Package purl (no version) for an OSV

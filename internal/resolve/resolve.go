@@ -34,6 +34,9 @@ type Error struct {
 	// node of this graph (NVD-CWE-Other). The pipeline counts these as
 	// unresolved instead of rejected.
 	Unresolved bool
+	// Unsupported marks a well-formed package URL whose type is not a
+	// supported ecosystem (see PackageTypeUnsupported).
+	Unsupported bool
 }
 
 func (e *Error) Error() string {

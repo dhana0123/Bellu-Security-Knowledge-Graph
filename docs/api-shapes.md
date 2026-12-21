@@ -267,6 +267,50 @@ Constant list copied from the License and Attribution columns of `docs/sources.m
 ```json
 {"sources": [{"name": "cwe", "license": "...", "attribution": "..."}], "graph": {...}}
 ```
+## POST /v1/advisories/batch and POST /advisories/batch
+Advisories for many packages in one call, in the format of the Bellu Code scan engine. Both paths behave the same; use
+`/advisories/batch` when the client base URL has no `/v1`. Needs schema phase 2 (404 before). Counts as one request for the
+rate limit. The response has no `graph` envelope.
+```json
+{"queries": [{"purl": "pkg:npm/lodash@4.17.15"}, {"purl": "pkg:npm/lodash", "page_token": "..."}]}
+```
+```json
+{"schema": 1, "results": [{"purl": "pkg:npm/lodash@4.17.15", "status": "ok", "next_page_token": null,
+  "advisories": [{"id": "CVE-2020-8203", "aliases": ["GHSA-..."], "summary": "...",
+    "severity": [{"type": "CVSS_V3", "score": "CVSS:3.1/..."}], "withdrawn": "2024-01-01T00:00:00Z",
+    "affected": [{"package": {"ecosystem": "npm", "name": "lodash"},
+      "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "4.17.19"}]}]}],
+    "bskg": {"cvss": {"score": 7.4, "vector": "CVSS:3.1/..."}, "kev": false, "epss": {"score": 0.01, "percentile": 0.7}}}]}]}
+```
+There is one result per query, in query order. A package is looked up by its purl without version, qualifiers, and subpath.
+`withdrawn` and `bskg` (and each part of it) appear only when known. `summary` is cut at 500 characters. Each event holds
+exactly one of `introduced`, `fixed`, `last_affected`.
+
+`status` per result:
+
+| Value | Meaning |
+| --- | --- |
+| `ok` | Looked up. `advisories` can be empty |
+| `not_covered` | The purl type is not one the graph covers. `advisories` is empty |
+| `error` | Malformed purl, invalid or expired `page_token`, or the lookup failed or ran out of time. Other results are unaffected |
+
+Limits:
+
+| Limit | Value | Over the limit |
+| --- | --- | --- |
+| Body size | 2 MiB | 413 `payload_too_large` |
+| Queries per request | 1000 | 413 `too_many_purls` |
+| Purl length | 1024 bytes | 400 `bad_request` |
+| Advisories per result | 500 | `next_page_token` set |
+| Advisories per response | 10 000 | later results are cut short and get `next_page_token` |
+| Time budget | 15 s (`BSKG_BATCH_TIMEOUT`) | packages not read in time get `error`; if every lookup failed the call returns 504, 503 or 500 |
+
+A body that is not JSON, has no `queries` array, or has a query without a non-empty string `purl` gives 400 `bad_request`.
+
+Paging: when a result has a `next_page_token`, send it as `page_token` in a new query for the same purl. The token is
+bound to that package and is valid for 24 hours. Another purl, a changed token, or an expired token gives `error` for
+that query. The last page has `next_page_token: null`.
+
 ## /ui/
 
 No auth. `/ui` redirects (301) to `/ui/`. Existing embedded files are served with an `ETag`; hashed files

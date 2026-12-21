@@ -41,6 +41,7 @@ const (
 	EnvAPITLSKeyFile       = "BSKG_API_TLS_KEY_FILE"
 	EnvAPIRateLimit        = "BSKG_API_RATE_LIMIT"
 	EnvQueryTimeout        = "BSKG_QUERY_TIMEOUT"
+	EnvBatchTimeout        = "BSKG_BATCH_TIMEOUT"
 	EnvCursorSecret        = "BSKG_CURSOR_SECRET"
 	EnvStatsTTL            = "BSKG_STATS_TTL"
 	EnvStatsTimeout        = "BSKG_STATS_TIMEOUT"
@@ -85,6 +86,7 @@ type Config struct {
 	TLSKeyFile   string
 	APIRateLimit int
 	QueryTimeout time.Duration
+	BatchTimeout time.Duration
 	CursorSecret Secret
 	// StatsTTL is how long /v1/stats results are cached (1m to 60m).
 	StatsTTL time.Duration
@@ -199,6 +201,7 @@ func LoadFrom(env Env, scopes ...Scope) (*Config, error) {
 		}
 		c.APIRateLimit = p.intRange(EnvAPIRateLimit, 120, 1, 1_000_000)
 		c.QueryTimeout = p.duration(EnvQueryTimeout, 10*time.Second)
+		c.BatchTimeout = p.duration(EnvBatchTimeout, 15*time.Second)
 		c.CursorSecret = p.secret(EnvCursorSecret, true)
 		c.StatsTTL = p.durationRange(EnvStatsTTL, 5*time.Minute, time.Minute, time.Hour)
 		c.StatsTimeout = p.durationRange(EnvStatsTimeout, 30*time.Second, time.Second, 120*time.Second)

@@ -256,6 +256,28 @@ WHERE coalesce(r.removed, false) = false
 RETURN v.cveID AS cveID, v.publishedDate AS publishedDate, v.v3baseScore AS v3baseScore
 ORDER BY v.cveID ASC LIMIT $limit`
 
+	// Batch advisories. $items is a list of {purl, after}: the canonical Package
+	// purl and the last cveID already returned for it ("" for the first page).
+	// Per package it returns at most $limit rows ordered by cveID after the
+	// keyset. Named properties only, to bound the row size.
+	cypherAdvisoriesByPackages = `
+UNWIND $items AS it
+MATCH (p:Package {purl: it.purl})
+CALL {
+  WITH p, it
+  MATCH (v:Vulnerability)-[r:AFFECTS_PACKAGE]->(p)
+  WHERE coalesce(r.removed, false) = false AND coalesce(v.rejected, false) = false
+    AND v.cveID > it.after
+  RETURN v, r ORDER BY v.cveID ASC LIMIT $limit
+}
+RETURN it.purl AS purl, it.after AS after, p.ecosystem AS ecosystem, p.name AS name,
+  v.cveID AS cveID, v.aliases AS aliases, v.description AS description,
+  v.ghsaSummary AS ghsaSummary, v.osvSummary AS osvSummary,
+  v.v3baseScore AS v3baseScore, v.v3vectorString AS v3vectorString, v.ghsaCvssVector AS ghsaCvssVector,
+  v.kev AS kev, v.epssScore AS epssScore, v.epssPercentile AS epssPercentile,
+  v.ghsaWithdrawn AS ghsaWithdrawn, v.osvWithdrawn AS osvWithdrawn,
+  r.introduced AS introduced, r.fixed AS fixed, r.lastAffected AS lastAffected, r.affectedRanges AS affectedRanges`
+
 	// Phase 3: attack knowledge. Attack patterns reach a vulnerability through
 	// its weaknesses; techniques through those attack patterns.
 	cypherVulnerabilityAttackPatterns = `
@@ -314,7 +336,7 @@ var allQueries = []string{
 	cypherStatusBuild, cypherStatusJobs, cypherMigrationVersion,
 	cypherStatsScan, cypherStatsTopWeaknesses, cypherStatsTopVendors, cypherStatsTopProducts,
 	cypherCoverageVulns, cypherCoverageWeaknesses, cypherCoverageExploits,
-	cypherVulnerabilityPackages, cypherPackageByPurl, cypherPackageVulns,
+	cypherVulnerabilityPackages, cypherPackageByPurl, cypherPackageVulns, cypherAdvisoriesByPackages,
 	cypherVulnerabilityAttackPatterns, cypherVulnerabilityTechniques,
 	cypherAttackPatternByID, cypherTechniqueByID, cypherAtlasTechniqueByID,
 	cypherStatsKevCount, cypherStatsEpssHigh,
