@@ -102,6 +102,9 @@ func runServe(args []string, stdout, stderr io.Writer) int {
 	})
 	api.Routes(srv, q, []byte(cfg.CursorSecret.Value()))
 	api.CoExploitRoutes(srv, q, cfg.CoExploitation, 0)
+	if cfg.AllowRegistration {
+		api.RegisterRoutes(srv, apikey.NewStore(g, nil))
+	}
 	api.OpsRoutes(srv, api.OpsConfig{
 		Q: q, Batch: api.ReadBatch(g), SourceStatus: api.ReadSourceStatus(g),
 		StatsTTL: cfg.StatsTTL, StatsTimeout: cfg.StatsTimeout,

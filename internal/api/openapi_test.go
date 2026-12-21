@@ -44,6 +44,7 @@ func fullServer() *Server {
 	q := func(context.Context, string, map[string]any) ([]Row, error) { return nil, nil }
 	Routes(s, q, []byte("secret"))
 	CoExploitRoutes(s, q, true, 0)
+	RegisterRoutes(s, nopKeys{})
 	OpsRoutes(s, OpsConfig{Q: q})
 	return s
 }
@@ -137,3 +138,7 @@ func keys(m map[string]bool) []string {
 	sort.Strings(out)
 	return out
 }
+
+type nopKeys struct{}
+
+func (nopKeys) Create(context.Context, string) (string, error) { return "", nil }

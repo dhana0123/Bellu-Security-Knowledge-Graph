@@ -45,6 +45,7 @@ const (
 	EnvStatsTTL            = "BSKG_STATS_TTL"
 	EnvStatsTimeout        = "BSKG_STATS_TIMEOUT"
 	EnvEnableCoExploit     = "BSKG_ENABLE_COEXPLOITATION"
+	EnvAllowRegistration   = "BSKG_ALLOW_KEY_REGISTRATION"
 	EnvBatchSize           = "BSKG_BATCH_SIZE"
 	EnvNVDAPIKey           = "NVD_API_KEY"
 	EnvEnabledSources      = "BSKG_ENABLED_SOURCES"
@@ -90,6 +91,9 @@ type Config struct {
 	// StatsTimeout bounds one statistics computation (1s to 120s).
 	StatsTimeout   time.Duration
 	CoExploitation bool
+	// AllowRegistration enables the public POST /v1/keys/register endpoint
+	// (default off).
+	AllowRegistration bool
 
 	BatchSize           int
 	NVDAPIKey           Secret
@@ -199,6 +203,7 @@ func LoadFrom(env Env, scopes ...Scope) (*Config, error) {
 		c.StatsTTL = p.durationRange(EnvStatsTTL, 5*time.Minute, time.Minute, time.Hour)
 		c.StatsTimeout = p.durationRange(EnvStatsTimeout, 30*time.Second, time.Second, 120*time.Second)
 		c.CoExploitation = p.boolean(EnvEnableCoExploit, false)
+		c.AllowRegistration = p.boolean(EnvAllowRegistration, false)
 	}
 
 	if sc&ScopeSync != 0 {

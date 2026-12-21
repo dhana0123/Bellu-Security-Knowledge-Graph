@@ -63,6 +63,20 @@ paths:
               schema: {type: string}
         '404':
           description: Missing /ui/assets/* file
+  /v1/keys/register:
+    post:
+      summary: Issue a per-install API key (public; enabled only with BSKG_ALLOW_KEY_REGISTRATION)
+      tags: [ops]
+      security: []
+      responses:
+        '201':
+          description: Key created; the plaintext key is returned once
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '503':
+          description: Migrating or graph unavailable
   /v1/status:
     get:
       summary: Build state, per-source checkpoints, queue and validation
