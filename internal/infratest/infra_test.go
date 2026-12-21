@@ -68,8 +68,8 @@ func TestSecurityGroupIngress(t *testing.T) {
 	}
 	for _, sg := range sgs {
 		ingress := blocks(sg, regexp.MustCompile(`(?m)^\s*ingress\s*\{`))
-		if len(ingress) != 2 {
-			t.Fatalf("want exactly 2 ingress blocks (API, SSH), got %d", len(ingress))
+		if len(ingress) != 4 {
+			t.Fatalf("want exactly 4 ingress blocks (HTTP, HTTPS, API, SSH), got %d", len(ingress))
 		}
 		seen := map[int]string{}
 		for _, in := range ingress {
@@ -97,8 +97,13 @@ func TestSecurityGroupIngress(t *testing.T) {
 		if got := seen[8080]; got != "var.api_allowed_cidrs" {
 			t.Errorf("API cidr_blocks = %q, want var.api_allowed_cidrs", got)
 		}
-		if len(seen) != 2 {
-			t.Errorf("ingress ports = %v, want only 22 and 8080", seen)
+		for _, p := range []int{80, 443} {
+			if got := seen[p]; got != `["0.0.0.0/0"]` {
+				t.Errorf("port %d cidr_blocks = %q, want [\"0.0.0.0/0\"]", p, got)
+			}
+		}
+		if len(seen) != 4 {
+			t.Errorf("ingress ports = %v, want only 22, 80, 443 and 8080", seen)
 		}
 	}
 }

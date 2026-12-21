@@ -89,6 +89,20 @@ resource "aws_security_group" "host" {
   }
 
   ingress {
+    description = "HTTP (Caddy, ACME challenge and redirect to HTTPS)"
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  ingress {
+    description = "HTTPS (Caddy reverse proxy to the API)"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  ingress {
     description = "SSH from operator"
     from_port   = 22
     to_port     = 22
