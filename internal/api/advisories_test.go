@@ -75,6 +75,42 @@ func TestAffectedRangesScalarFallback(t *testing.T) {
 	}
 }
 
+// A versions-only advisory (MAL-2025-46983, wrap-ansi 9.0.1) is served with
+// its versions and no range. Before, it was served as every version.
+func TestBuildRecordVersionsOnly(t *testing.T) {
+	rec, ok := buildRecord(Row{
+		"cveID": "MAL-2025-46983", "ecosystem": "npm", "name": "wrap-ansi",
+		"affectedRanges": []any{}, "affectedVersions": []any{"9.0.1"},
+	}, "pkg:npm/wrap-ansi")
+	if !ok || len(rec.Affected) != 1 {
+		t.Fatalf("%+v %v", rec, ok)
+	}
+	a := rec.Affected[0]
+	if a.Ranges == nil || len(a.Ranges) != 0 || !reflect.DeepEqual(a.Versions, []string{"9.0.1"}) {
+		t.Fatalf("affected = %+v", a)
+	}
+	b, _ := json.Marshal(a)
+	if !strings.Contains(string(b), `"ranges":[]`) || !strings.Contains(string(b), `"versions":["9.0.1"]`) {
+		t.Fatalf("json = %s", b)
+	}
+	// No versions and no bound still means every version.
+	if got := affectedRanges(Row{"affectedRanges": []any{}}); len(got) != 1 || got[0].Events[0].Introduced != "0" || len(got[0].Events) != 1 {
+		t.Fatalf("%+v", got)
+	}
+}
+
+// Ranges written by the OSV adapter ("introduced=0,fixed=1.2.3") are read.
+func TestAffectedRangesOSVEncoding(t *testing.T) {
+	got := affectedRanges(Row{"affectedRanges": []any{"introduced=0,fixed=1.2.3", "introduced=2.0.0,lastAffected=2.4.0", "limit=9", "bogus=1"}})
+	want := []recordRange{
+		{Type: "ECOSYSTEM", Events: []recordEvent{{Introduced: "0"}, {Fixed: "1.2.3"}}},
+		{Type: "ECOSYSTEM", Events: []recordEvent{{Introduced: "2.0.0"}, {LastAffected: "2.4.0"}}},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("%+v", got)
+	}
+}
+
 func batchRows(n int) []Row {
 	rows := make([]Row, n)
 	for i := range rows {

@@ -244,7 +244,7 @@ MATCH (v:Vulnerability {cveID: $id})-[r:AFFECTS_PACKAGE]->(p:Package)
 WHERE coalesce(r.removed, false) = false
 RETURN p.purl AS purl, p.ecosystem AS ecosystem, p.name AS name,
   r.introduced AS introduced, r.fixed AS fixed, r.lastAffected AS lastAffected,
-  r.affectedRanges AS affectedRanges
+  r.affectedRanges AS affectedRanges, r.affectedVersions AS affectedVersions
 ORDER BY purl ASC LIMIT $limit`
 	cypherPackageByPurl = `
 MATCH (p:Package {purl: $id})
@@ -276,7 +276,8 @@ RETURN it.purl AS purl, it.after AS after, p.ecosystem AS ecosystem, p.name AS n
   v.v3baseScore AS v3baseScore, v.v3vectorString AS v3vectorString, v.ghsaCvssVector AS ghsaCvssVector,
   v.kev AS kev, v.epssScore AS epssScore, v.epssPercentile AS epssPercentile,
   v.ghsaWithdrawn AS ghsaWithdrawn, v.osvWithdrawn AS osvWithdrawn,
-  r.introduced AS introduced, r.fixed AS fixed, r.lastAffected AS lastAffected, r.affectedRanges AS affectedRanges`
+  r.introduced AS introduced, r.fixed AS fixed, r.lastAffected AS lastAffected, r.affectedRanges AS affectedRanges,
+  r.affectedVersions AS affectedVersions`
 
 	// Phase 3: attack knowledge. Attack patterns reach a vulnerability through
 	// its weaknesses; techniques through those attack patterns.

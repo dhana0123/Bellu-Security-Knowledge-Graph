@@ -263,7 +263,8 @@ func TestNormalizeGHSAWithCVE(t *testing.T) {
 			}
 			want := map[string]any{
 				"introduced": "0", "fixed": "1.2.3", "lastAffected": "2.4.0",
-				"affectedRanges": []string{"introduced=0,fixed=1.2.3", "introduced=2.0.0,lastAffected=2.4.0"},
+				"affectedRanges":   []string{"introduced=0,fixed=1.2.3", "introduced=2.0.0,lastAffected=2.4.0"},
+				"affectedVersions": []string{"1.0.0"},
 			}
 			if !reflect.DeepEqual(r.Props, want) {
 				t.Errorf("AFFECTS_PACKAGE props = %#v", r.Props)
@@ -838,5 +839,30 @@ func TestStateEncodingIsStable(t *testing.T) {
 	}
 	if st.encode() != st.encode() || !strings.HasPrefix(st.encode(), `{"v":1,"marks":{"Go":`) {
 		t.Errorf("encoding = %s", st.encode())
+	}
+}
+
+// A MAL- record lists exact versions and no range (MAL-2025-46983,
+// wrap-ansi). The versions are kept and no range is invented.
+func TestNormalizeVersionsOnly(t *testing.T) {
+	n, err := New(Options{}).Normalize(source.Record{ID: "MAL-2025-46983", Payload: []byte(
+		`{"id":"MAL-2025-46983","modified":"2025-09-09T00:00:00Z","summary":"Malicious code in wrap-ansi (npm)",
+		"affected":[{"package":{"ecosystem":"npm","name":"wrap-ansi"},"versions":["9.0.1"," 9.0.1",""]}]}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, r := range n.Rels {
+		if r.Type != "AFFECTS_PACKAGE" {
+			continue
+		}
+		found = true
+		want := map[string]any{"affectedRanges": []string{}, "affectedVersions": []string{"9.0.1"}}
+		if r.To.Raw != "pkg:npm/wrap-ansi" || !reflect.DeepEqual(r.Props, want) {
+			t.Errorf("rel = %+v props = %#v", r.To, r.Props)
+		}
+	}
+	if !found {
+		t.Fatal("no AFFECTS_PACKAGE")
 	}
 }

@@ -46,7 +46,7 @@ func rowsToList(rows []Row) []any {
 	for i, row := range rows {
 		m := make(map[string]any, len(row))
 		for k, v := range row {
-			if k == "affectedRanges" {
+			if k == "affectedRanges" || k == "affectedVersions" {
 				m[k] = asList(v)
 				continue
 			}

@@ -15,6 +15,7 @@ const (
 	maxSummary    = 2000
 	maxProp       = 256
 	maxRanges     = 100
+	maxVersions   = 1000
 	maxPropString = 1024
 )
 
@@ -53,7 +54,8 @@ type osvAffected struct {
 		Ecosystem string `json:"ecosystem"`
 		Name      string `json:"name"`
 	} `json:"package"`
-	Ranges []osvRange `json:"ranges"`
+	Ranges   []osvRange `json:"ranges"`
+	Versions []string   `json:"versions"`
 }
 
 type osvRange struct {
@@ -77,6 +79,27 @@ type pkgAcc struct {
 	ranges                     []string
 	seenRange                  map[string]bool
 	truncated                  bool
+	// versions are the exact affected versions (affected[].versions). Most
+	// MAL- records list only these and no range.
+	versions    []string
+	seenVersion map[string]bool
+	versionsCut bool
+}
+
+// addVersions records the exact affected versions, without duplicates.
+func (p *pkgAcc) addVersions(vs []string) {
+	for _, v := range vs {
+		v = strings.TrimSpace(v)
+		if v == "" || p.seenVersion[v] {
+			continue
+		}
+		if len(p.versions) >= maxVersions {
+			p.versionsCut = true
+			return
+		}
+		p.seenVersion[v] = true
+		p.versions = append(p.versions, truncateRunes(v, maxProp))
+	}
 }
 
 // Normalize implements source.Adapter. It is pure. An empty payload (a cursor
@@ -158,7 +181,7 @@ func (a *Adapter) Normalize(rec source.Record) (source.Normalized, error) {
 			if err != nil {
 				b.note("warning", fmt.Sprintf("package skipped: %v", err))
 			} else if acc = byPurl[purl]; acc == nil {
-				acc = &pkgAcc{ref: source.Ref{Kind: source.RefPackage, Raw: purl}, seenRange: map[string]bool{}}
+				acc = &pkgAcc{ref: source.Ref{Kind: source.RefPackage, Raw: purl}, seenRange: map[string]bool{}, seenVersion: map[string]bool{}}
 				byPurl[purl] = acc
 				pkgs = append(pkgs, acc)
 				b.entity(acc.ref, map[string]any{
@@ -166,6 +189,9 @@ func (a *Adapter) Normalize(rec source.Record) (source.Normalized, error) {
 					"name":      truncateRunes(name, maxProp),
 				})
 			}
+		}
+		if acc != nil {
+			acc.addVersions(af.Versions)
 		}
 		for _, rg := range af.Ranges {
 			switch strings.ToUpper(rg.Type) {
@@ -182,6 +208,13 @@ func (a *Adapter) Normalize(rec source.Record) (source.Normalized, error) {
 		props := map[string]any{"affectedRanges": acc.ranges}
 		if acc.ranges == nil {
 			props["affectedRanges"] = []string{}
+		}
+		props["affectedVersions"] = acc.versions
+		if acc.versions == nil {
+			props["affectedVersions"] = []string{}
+		}
+		if acc.versionsCut {
+			b.note("warning", fmt.Sprintf("more than %d affected versions for %s; extra versions dropped", maxVersions, acc.ref.Raw))
 		}
 		if acc.introduced != "" {
 			props["introduced"] = truncateRunes(acc.introduced, maxProp)

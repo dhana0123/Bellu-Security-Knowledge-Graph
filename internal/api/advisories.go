@@ -62,6 +62,9 @@ type recordSeverity struct {
 type recordAffected struct {
 	Package recordPackage `json:"package"`
 	Ranges  []recordRange `json:"ranges"`
+	// Versions are the exact affected versions. The Engine matches them in
+	// addition to Ranges.
+	Versions []string `json:"versions,omitempty"`
 }
 
 type recordPackage struct {
@@ -193,8 +196,9 @@ func buildRecord(r Row, key string) (advisoryRecord, bool) {
 		eco, name = firstNonEmpty(eco, e2), firstNonEmpty(name, n2)
 	}
 	rec.Affected = []recordAffected{{
-		Package: recordPackage{Ecosystem: eco, Name: name},
-		Ranges:  affectedRanges(r),
+		Package:  recordPackage{Ecosystem: eco, Name: name},
+		Ranges:   affectedRanges(r),
+		Versions: affectedVersions(r),
 	}}
 
 	var bk recordBskg
@@ -227,6 +231,9 @@ func buildRecord(r Row, key string) (advisoryRecord, bool) {
 // derive in internal/source/ghsa) into Engine events. It reports false for an
 // entry with an unknown condition or no condition at all.
 func parseAffectedRange(s string) ([]recordEvent, bool) {
+	if isOSVRange(s) {
+		return parseOSVRange(s)
+	}
 	var intro, fixed, last string
 	n := 0
 	for _, c := range strings.Split(s, ",") {
@@ -274,17 +281,86 @@ func parseAffectedRange(s string) ([]recordEvent, bool) {
 	return ev, true
 }
 
+// isOSVRange reports whether s uses the OSV encoding of internal/source/osv
+// ("introduced=1.0,fixed=1.2") rather than the GHSA one.
+func isOSVRange(s string) bool {
+	for _, p := range []string{"introduced=", "fixed=", "lastAffected=", "limit="} {
+		if strings.HasPrefix(strings.TrimSpace(s), p) {
+			return true
+		}
+	}
+	return false
+}
+
+// parseOSVRange reads one OSV-encoded interval, the form addRange in
+// internal/source/osv writes: comma separated key=value pairs with keys
+// introduced, fixed, lastAffected and limit. A limit only caps the walk of the
+// Engine, so it is dropped. It reports false for an unknown key, an empty
+// value or an interval with no introduced, fixed or lastAffected bound.
+func parseOSVRange(s string) ([]recordEvent, bool) {
+	var intro, fixed, last string
+	for _, c := range strings.Split(s, ",") {
+		k, v, ok := strings.Cut(strings.TrimSpace(c), "=")
+		v = strings.TrimSpace(v)
+		if !ok || v == "" {
+			return nil, false
+		}
+		switch k {
+		case "introduced":
+			intro = v
+		case "fixed":
+			fixed = v
+		case "lastAffected":
+			last = v
+		case "limit":
+		default:
+			return nil, false
+		}
+	}
+	if intro == "" && fixed == "" && last == "" {
+		return nil, false
+	}
+	if intro == "" {
+		intro = "0"
+	}
+	ev := []recordEvent{{Introduced: intro}}
+	if fixed != "" {
+		ev = append(ev, recordEvent{Fixed: fixed})
+	}
+	if last != "" {
+		ev = append(ev, recordEvent{LastAffected: last})
+	}
+	return ev, true
+}
+
+// affectedVersions returns the exact affected versions of one row, or nil.
+func affectedVersions(r Row) []string {
+	var out []string
+	for _, v := range strList(r["affectedVersions"]) {
+		if v = strings.TrimSpace(v); v != "" {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
 // affectedRanges builds the ECOSYSTEM ranges of one row: one per parsed
 // affectedRanges entry; else the scalar introduced/fixed/lastAffected when
-// they describe a bound; else all versions.
+// they describe a bound; else, when the row lists exact versions, no range
+// (the versions alone decide); else all versions.
 func affectedRanges(r Row) []recordRange {
-	var out []recordRange
+	out := []recordRange{}
 	for _, s := range strList(r["affectedRanges"]) {
 		if ev, ok := parseAffectedRange(s); ok {
 			out = append(out, recordRange{Type: "ECOSYSTEM", Events: ev})
 		}
 	}
 	if len(out) > 0 {
+		return out
+	}
+	hasBound := strings.TrimSpace(str(r["introduced"])) != "" || strings.TrimSpace(str(r["fixed"])) != "" ||
+		strings.TrimSpace(str(r["lastAffected"])) != ""
+	if !hasBound && len(affectedVersions(r)) > 0 {
 		return out
 	}
 	intro := firstNonEmpty(str(r["introduced"]), "0")
